@@ -13,7 +13,8 @@ import { getAllBrandsAdminUnpaginated } from '@/services/brandService';
 import { getCategories } from '@/services/categoryService';
 import type { ApiProduct, ApiBrand, ApiCategory } from '@/lib/schemas';
 import { isAdmin } from '@/lib/auth';
-import { MoreVertical, Pencil, Power, PowerOff, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { History, MoreVertical, Pencil, Power, PowerOff, Trash2 } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -453,6 +454,12 @@ export default function AdminProductsPage() {
                                                     <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => openEdit(p)}>
                                                         <Pencil className="h-4 w-4 text-[#4166e0]" />
                                                         Editar
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild className="cursor-pointer gap-2">
+                                                        <Link href={`/stock?productId=${p.id}`}>
+                                                            <History className="h-4 w-4 text-gray-500" />
+                                                            Movimientos de stock
+                                                        </Link>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     {p.available !== false ? (
