@@ -29,6 +29,8 @@ export interface Customer {
     seller: PersonRef;
     duplicateAuthorizedBy: PersonRef;
     duplicateAuthorizedAt: string | null;
+    previousCustomerNumber: number | null;
+    renumberedAt: string | null;
     createdAt: string;
 }
 
