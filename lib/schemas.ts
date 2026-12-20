@@ -109,6 +109,8 @@ export const ApiScheduleSchema = z.object({
   userId: z.string(),
   zoneId: z.string(),
   dayOfWeek: z.enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]),
+  // Vendedor (preventa) o repartidor (entrega) en la grilla semanal de zonas.
+  assignmentType: z.enum(["SELLER", "DRIVER"]).optional(),
   zone: z.object({ id: z.string(), zoneName: z.string() }).optional(),
 });
 export type ApiSchedule = z.infer<typeof ApiScheduleSchema>;

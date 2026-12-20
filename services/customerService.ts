@@ -24,6 +24,8 @@ export interface Customer {
     priceList: PriceList;
     creditLimit: string | number | null;
     sellerId: string | null;
+    barrioId: string | null;
+    barrio: { id: string; name: string; zoneId: string; zone: { id: string; zoneName: string } | null } | null;
     notes: string | null;
     isActive: boolean;
     seller: PersonRef;
@@ -53,6 +55,7 @@ export interface CustomerInput {
     priceList: PriceList;
     creditLimit?: number | null;
     sellerId?: string | null;
+    barrioId?: string;
     notes?: string | null;
     customerNumber?: number;
     isActive?: boolean;
@@ -94,6 +97,7 @@ export async function getCustomers(params: {
     search?: string;
     priceList?: PriceList | '';
     sellerId?: string;
+    zoneId?: string;
     isActive?: boolean;
 }): Promise<CustomersPage> {
     const query = new URLSearchParams({
@@ -103,6 +107,7 @@ export async function getCustomers(params: {
     if (params.search) query.set('search', params.search);
     if (params.priceList) query.set('priceList', params.priceList);
     if (params.sellerId) query.set('sellerId', params.sellerId);
+    if (params.zoneId) query.set('zoneId', params.zoneId);
     if (params.isActive !== undefined) query.set('isActive', String(params.isActive));
     const res = await fetchWithAuth(`${BASE}?${query}`);
     return (await res.json()).data;
