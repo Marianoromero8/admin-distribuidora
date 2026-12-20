@@ -51,6 +51,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
     const navItems = [
         { href: '/dashboard', label: 'Inicio', roles: ['ADMIN', 'EMPLOYEE'], exact: true },
+        { href: '/clientes', label: 'Clientes', roles: ['ADMIN', 'EMPLOYEE'] },
         { href: '/products', label: 'Productos', roles: ['ADMIN', 'EMPLOYEE'] },
         { href: '/categories', label: 'Categorías', roles: ['ADMIN'] },
         { href: '/brands', label: 'Marcas', roles: ['ADMIN'] },
