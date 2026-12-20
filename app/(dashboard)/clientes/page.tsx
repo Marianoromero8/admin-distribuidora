@@ -189,9 +189,14 @@ export default function ClientesPage() {
         const saved = editing ? await updateCustomer(editing.id, payload) : await createCustomer(payload);
         setShowForm(false);
         setRangesRefresh((n) => n + 1);
+        const renumbered = editing && saved.customerNumber !== editing.customerNumber;
         Swal.fire({
             icon: 'success',
-            title: editing ? 'Cliente actualizado' : `Cliente N° ${saved.customerNumber} creado`,
+            title: !editing
+                ? `Cliente N° ${saved.customerNumber} creado`
+                : renumbered
+                  ? `Cliente actualizado: N° ${editing.customerNumber} → N° ${saved.customerNumber}`
+                  : 'Cliente actualizado',
             text: saved.businessName,
             confirmButtonColor: '#4166e0',
         });
@@ -203,6 +208,19 @@ export default function ClientesPage() {
         setError('');
         const payload = buildPayload();
         if (!payload) return;
+        if (editing && payload.sellerId !== undefined && payload.sellerId !== (editing.sellerId ?? null)) {
+            const confirm = await Swal.fire({
+                icon: 'question',
+                title: 'Cambiar de vendedor',
+                text: `Si el N° ${editing.customerNumber} no corresponde al rango del nuevo vendedor, el cliente pasa a tomar el primer número libre de ese rango. El número anterior queda registrado.`,
+                showCancelButton: true,
+                confirmButtonColor: '#4166e0',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Guardar',
+                cancelButtonText: 'Volver',
+            });
+            if (!confirm.isConfirmed) return;
+        }
         setSaving(true);
         try {
             await save(payload);
@@ -369,6 +387,12 @@ export default function ClientesPage() {
                             <p className="md:col-span-2 text-xs text-orange-600">
                                 Alta con datos repetidos autorizada por {editing.duplicateAuthorizedBy.name} {editing.duplicateAuthorizedBy.lastname}
                                 {editing.duplicateAuthorizedAt ? ` el ${new Date(editing.duplicateAuthorizedAt).toLocaleDateString('es-AR')}` : ''}.
+                            </p>
+                        )}
+                        {editing?.previousCustomerNumber != null && (
+                            <p className="md:col-span-2 text-xs text-gray-500">
+                                Antes era el N° {editing.previousCustomerNumber}
+                                {editing.renumberedAt ? ` (cambio de vendedor el ${new Date(editing.renumberedAt).toLocaleDateString('es-AR')})` : ''}.
                             </p>
                         )}
                         {error && <p className="md:col-span-2 text-red-500 text-sm">{error}</p>}
