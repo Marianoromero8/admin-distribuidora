@@ -19,7 +19,12 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}) {
             window.location.href = '/login';
         }
         const error = await res.json().catch(() => ({ message: 'Request failed' }));
-        throw new Error(error.message || 'Request failed');
+        // status y details (si el backend los manda) quedan disponibles para
+        // quien necesite reaccionar a un error puntual (ej. cliente duplicado).
+        throw Object.assign(new Error(error.message || 'Request failed'), {
+            status: res.status,
+            details: error.details,
+        });
     }
 
     return res;
