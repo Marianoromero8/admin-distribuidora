@@ -106,7 +106,12 @@ export default function PerfilPage() {
                                 return entries.map((entry, idx) => (
                                     <tr key={entry.id} className="border-t border-gray-100">
                                         <td className="px-3 py-2 text-gray-500 font-medium">{idx === 0 ? d.label : ''}</td>
-                                        <td className="px-3 py-2 text-gray-700">{entry.zone?.zoneName ?? '-'}</td>
+                                        <td className="px-3 py-2 text-gray-700">
+                                            {entry.zone?.zoneName ?? '-'}
+                                            {entry.assignmentType === 'DRIVER' && (
+                                                <span className="ml-2 text-xs bg-orange-100 text-orange-700 rounded px-1.5 py-0.5">Reparto</span>
+                                            )}
+                                        </td>
                                     </tr>
                                 ));
                             })}

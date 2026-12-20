@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { getUser, clearAuth, isSessionExpired, updateLastActivity } from '@/lib/auth';
 
-const ADMIN_ONLY_PATHS = ['/categories', '/brands', '/usuarios', '/anuncios', '/punto-fiesta', '/stock'];
+const ADMIN_ONLY_PATHS = ['/categories', '/brands', '/usuarios', '/anuncios', '/punto-fiesta', '/stock', '/zonas'];
 
 function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     const router = useRouter();
@@ -52,6 +52,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     const navItems = [
         { href: '/dashboard', label: 'Inicio', roles: ['ADMIN', 'EMPLOYEE'], exact: true },
         { href: '/clientes', label: 'Clientes', roles: ['ADMIN', 'EMPLOYEE'] },
+        { href: '/zonas', label: 'Zonas', roles: ['ADMIN'] },
         { href: '/products', label: 'Productos', roles: ['ADMIN', 'EMPLOYEE'] },
         { href: '/stock', label: 'Stock', roles: ['ADMIN'] },
         { href: '/categories', label: 'Categorías', roles: ['ADMIN'] },

@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { Pencil, Power, PowerOff } from 'lucide-react';
 import { isAdmin } from '@/lib/auth';
-import type { ApiUser } from '@/lib/schemas';
+import type { ApiUser, ApiZone } from '@/lib/schemas';
 import { getAllUsers } from '@/services/userService';
+import { getAllZones, getBarrios, type Barrio } from '@/services/zoneService';
 import {
     createCustomer,
     DUPLICATE_FIELD_LABELS,
@@ -31,6 +32,7 @@ const emptyForm = {
     phone: '',
     email: '',
     address: '',
+    barrioId: '',
     priceList: '' as PriceList | '',
     sellerId: '',
     creditLimit: '',
@@ -70,6 +72,9 @@ export default function ClientesPage() {
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterPriceList, setFilterPriceList] = useState<PriceList | ''>('');
     const [filterSeller, setFilterSeller] = useState('');
+    const [filterZone, setFilterZone] = useState('');
+    const [zones, setZones] = useState<ApiZone[]>([]);
+    const [barrios, setBarrios] = useState<Barrio[]>([]);
     const [filterActive, setFilterActive] = useState('true');
 
     const [showForm, setShowForm] = useState(false);
@@ -80,6 +85,12 @@ export default function ClientesPage() {
     const [rangesRefresh, setRangesRefresh] = useState(0);
 
     useEffect(() => {
+        Promise.all([getAllZones(), getBarrios()])
+            .then(([z, b]) => {
+                setZones(z);
+                setBarrios(b);
+            })
+            .catch(console.error);
         const admin = isAdmin();
         setUserIsAdmin(admin);
         // El listado de usuarios es ADMIN-only en el backend.
@@ -107,6 +118,7 @@ export default function ClientesPage() {
                 search: debouncedSearch || undefined,
                 priceList: filterPriceList,
                 sellerId: filterSeller || undefined,
+                zoneId: filterZone || undefined,
                 isActive: filterActive === '' ? undefined : filterActive === 'true',
             });
             setCustomers(result.items);
@@ -117,7 +129,7 @@ export default function ClientesPage() {
         } finally {
             setLoading(false);
         }
-    }, [page, debouncedSearch, filterPriceList, filterSeller, filterActive]);
+    }, [page, debouncedSearch, filterPriceList, filterSeller, filterZone, filterActive]);
 
     useEffect(() => {
         load();
@@ -142,6 +154,7 @@ export default function ClientesPage() {
             phone: c.phone ?? '',
             email: c.email ?? '',
             address: c.address ?? '',
+            barrioId: c.barrioId ?? '',
             priceList: c.priceList,
             sellerId: c.sellerId ?? '',
             creditLimit: c.creditLimit === null ? '' : String(Number(c.creditLimit)),
@@ -157,6 +170,7 @@ export default function ClientesPage() {
         if (form.businessName.trim().length < 2) return setError('Ingresá el nombre del comercio.'), null;
         if (!form.priceList) return setError('Elegí la lista de precios.'), null;
         if (!form.cuit.trim() && !form.dni.trim()) return setError('Es obligatorio el CUIT/CUIL o el DNI.'), null;
+        if (!form.barrioId) return setError('Elegí el barrio del cliente.'), null;
         const payload: CustomerInput = {
             businessName: form.businessName.trim(),
             contactName: form.contactName,
@@ -165,6 +179,7 @@ export default function ClientesPage() {
             phone: form.phone,
             email: form.email,
             address: form.address,
+            barrioId: form.barrioId,
             priceList: form.priceList,
             notes: form.notes,
         };
@@ -286,11 +301,12 @@ export default function ClientesPage() {
         }
     };
 
-    const hasFilters = search || filterPriceList || filterSeller || filterActive !== 'true';
+    const hasFilters = search || filterPriceList || filterSeller || filterZone || filterActive !== 'true';
     const clearFilters = () => {
         setSearch('');
         setFilterPriceList('');
         setFilterSeller('');
+        setFilterZone('');
         setFilterActive('true');
         setPage(1);
     };
@@ -345,6 +361,27 @@ export default function ClientesPage() {
                         <div className="md:col-span-2">
                             <label className="block text-sm text-gray-600 mb-1">Dirección del comercio</label>
                             <input value={form.address} onChange={(e) => field('address', e.target.value)} className={INPUT} />
+                        </div>
+                        <div>
+                            <label className="block text-sm text-gray-600 mb-1">Barrio *</label>
+                            <select value={form.barrioId} onChange={(e) => field('barrioId', e.target.value)} className={INPUT}>
+                                <option value="">Seleccionar...</option>
+                                {zones.map((z) => {
+                                    // Barrios activos, más el actual del cliente aunque esté desactivado.
+                                    const list = barrios.filter((b) => b.zoneId === z.id && (b.isActive || b.id === editing?.barrioId));
+                                    if (list.length === 0) return null;
+                                    return (
+                                        <optgroup key={z.id} label={z.zoneName}>
+                                            {list.map((b) => (
+                                                <option key={b.id} value={b.id}>{b.name}</option>
+                                            ))}
+                                        </optgroup>
+                                    );
+                                })}
+                            </select>
+                            {barrios.length === 0 && (
+                                <p className="text-xs text-orange-600 mt-1">Todavía no hay barrios cargados: un ADMIN los crea en Zonas.</p>
+                            )}
                         </div>
                         <div>
                             <label className="block text-sm text-gray-600 mb-1">Lista de precios *</label>
@@ -430,6 +467,12 @@ export default function ClientesPage() {
                         ))}
                     </select>
                 )}
+                <select value={filterZone} onChange={(e) => { setFilterZone(e.target.value); setPage(1); }} className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0] bg-white">
+                    <option value="">Todas las zonas</option>
+                    {zones.map((z) => (
+                        <option key={z.id} value={z.id}>{z.zoneName}</option>
+                    ))}
+                </select>
                 <select value={filterActive} onChange={(e) => { setFilterActive(e.target.value); setPage(1); }} className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0] bg-white">
                     <option value="true">Activos</option>
                     <option value="false">Inactivos</option>
@@ -454,6 +497,7 @@ export default function ClientesPage() {
                                     <th className="text-left px-4 py-3 text-gray-600 font-medium">Comercio</th>
                                     <th className="text-left px-4 py-3 text-gray-600 font-medium whitespace-nowrap">CUIT / DNI</th>
                                     <th className="text-left px-4 py-3 text-gray-600 font-medium">Teléfono</th>
+                                    <th className="text-left px-4 py-3 text-gray-600 font-medium whitespace-nowrap">Barrio / Zona</th>
                                     <th className="text-left px-4 py-3 text-gray-600 font-medium">Lista</th>
                                     <th className="text-left px-4 py-3 text-gray-600 font-medium">Vendedor</th>
                                     <th className="text-right px-4 py-3 text-gray-600 font-medium whitespace-nowrap">Límite crédito</th>
@@ -471,6 +515,16 @@ export default function ClientesPage() {
                                         </td>
                                         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{c.cuit ?? (c.dni ? `DNI ${c.dni}` : '—')}</td>
                                         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{c.phone ?? '—'}</td>
+                                        <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                                            {c.barrio ? (
+                                                <>
+                                                    <div>{c.barrio.name}</div>
+                                                    <div className="text-xs text-gray-400">{c.barrio.zone?.zoneName}</div>
+                                                </>
+                                            ) : (
+                                                <span className="text-orange-600 text-xs">Sin barrio</span>
+                                            )}
+                                        </td>
                                         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{PRICE_LIST_LABELS[c.priceList]}</td>
                                         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{c.seller ? `${c.seller.name} ${c.seller.lastname}` : 'Oficina'}</td>
                                         <td className="px-4 py-3 text-gray-500 text-right whitespace-nowrap">{c.creditLimit === null ? 'Sin límite' : fmtMoney(c.creditLimit)}</td>
