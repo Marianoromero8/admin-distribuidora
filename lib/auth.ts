@@ -33,6 +33,7 @@ export const ROLE_COLORS: Record<string, string> = {
  */
 export const NAV_ITEMS: { href: string; label: string; roles: Role[]; exact?: boolean }[] = [
     { href: '/dashboard', label: 'Inicio', roles: ['ADMIN', 'SELLER'], exact: true },
+    { href: '/pedidos', label: 'Pedidos', roles: ['ADMIN', 'SELLER'] },
     { href: '/clientes', label: 'Clientes', roles: ['ADMIN', 'SELLER'] },
     { href: '/zonas', label: 'Zonas', roles: ['ADMIN'] },
     { href: '/products', label: 'Productos', roles: ['ADMIN', 'SELLER'] },

@@ -66,6 +66,19 @@ export async function getAllProductsAdmin(params: {
     return ProductsApiResponseSchema.parse(json).data;
 }
 
+/** Todos los productos (el endpoint admin pagina de a 100 como máximo: se recorren todas las páginas). */
+export async function getAllProductsAdminAll(params: { available?: boolean } = {}) {
+    const first = await getAllProductsAdmin({ ...params, page: 1, limit: 100 });
+    const rest = await Promise.all(
+        Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) =>
+            getAllProductsAdmin({ ...params, page: i + 2, limit: 100 })
+        )
+    );
+    return [first, ...rest]
+        .flatMap((p) => p.items)
+        .sort((a, b) => a.productName.localeCompare(b.productName));
+}
+
 export async function permanentDeleteProduct(id: string): Promise<void> {
     await fetchWithAuth(`${BASE}/products/${id}/permanent`, { method: 'DELETE' });
 }
