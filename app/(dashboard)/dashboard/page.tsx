@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAllProductsAdmin } from '@/services/productService';
@@ -84,7 +85,16 @@ export default function AdminHomePage() {
 
     return (
         <div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-8">Inicio</h1>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+                <h1 className="text-2xl font-bold text-gray-800">Inicio</h1>
+                {/* Atajo para cargar un pedido sin pasar por la lista (ADMIN y vendedor). */}
+                <Link
+                    href="/pedidos?nuevo=1"
+                    className="bg-[#4166e0] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#3155c9] text-center"
+                >
+                    + Nuevo pedido
+                </Link>
+            </div>
 
             {/* Main stat cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
