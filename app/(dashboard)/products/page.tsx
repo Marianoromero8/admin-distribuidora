@@ -62,6 +62,8 @@ const emptyForm = {
     productImage: '',
     stock: '0',
     isFeatured: false,
+    isWeighable: false,
+    avgWeightKg: '',
 };
 
 export default function AdminProductsPage() {
@@ -146,6 +148,8 @@ export default function AdminProductsPage() {
             productImage: p.productImage ?? '',
             stock: String(p.stock ?? 0),
             isFeatured: p.isFeatured ?? false,
+            isWeighable: p.isWeighable ?? false,
+            avgWeightKg: p.avgWeightKg === null || p.avgWeightKg === undefined ? '' : String(p.avgWeightKg),
         });
         setImageFile(null);
         setImagePreview(p.productImage ?? '');
@@ -182,7 +186,15 @@ export default function AdminProductsPage() {
             productImage: imageFile ? undefined : (form.productImage || null),
             stock: parseInt(form.stock),
             isFeatured: form.isFeatured,
+            isWeighable: form.isWeighable,
+            // Peso promedio por pieza: solo tiene sentido en un pesable (vacío = sin promedio).
+            avgWeightKg: form.isWeighable && form.avgWeightKg.trim() !== '' ? parseFloat(form.avgWeightKg) : null,
         };
+        if (form.isWeighable && !(payload.avgWeightKg && payload.avgWeightKg > 0)) {
+            setError('Un producto pesable necesita el peso promedio por pieza (kg).');
+            setSaving(false);
+            return;
+        }
         let savedId = editingId;
         try {
             if (editingId) {
@@ -359,11 +371,11 @@ export default function AdminProductsPage() {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm text-gray-600 mb-1">Precio Gastronómicos</label>
+                            <label className="block text-sm text-gray-600 mb-1">Precio Gastronómicos{form.isWeighable && <span className="text-gray-400"> (por kg)</span>}</label>
                             <input type="number" step="0.01" min="0.01" value={form.priceGastronomicos} onChange={(e) => field('priceGastronomicos', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
                         </div>
                         <div>
-                            <label className="block text-sm text-gray-600 mb-1">Precio Mercados / Almacenes</label>
+                            <label className="block text-sm text-gray-600 mb-1">Precio Mercados / Almacenes{form.isWeighable && <span className="text-gray-400"> (por kg)</span>}</label>
                             <input type="number" step="0.01" min="0.01" value={form.priceMercados} onChange={(e) => field('priceMercados', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
                         </div>
                         <div>
@@ -427,7 +439,19 @@ export default function AdminProductsPage() {
                                 <input type="checkbox" id="isFeatured" checked={form.isFeatured} onChange={(e) => field('isFeatured', e.target.checked)} className="accent-[#4166e0]" />
                                 <label htmlFor="isFeatured" className="text-sm text-gray-600">Destacado</label>
                             </div>
+                            <div className="flex items-center gap-2">
+                                <input type="checkbox" id="isWeighable" checked={form.isWeighable} onChange={(e) => field('isWeighable', e.target.checked)} className="accent-[#4166e0]" />
+                                <label htmlFor="isWeighable" className="text-sm text-gray-600">Pesable (precio por kg, se vende por pieza y se pesa)</label>
+                            </div>
                         </div>
+                        {form.isWeighable && (
+                            <div>
+                                <label className="block text-sm text-gray-600 mb-1">
+                                    Peso promedio por pieza (kg) <span className="text-gray-400">para el total estimado del pedido</span>
+                                </label>
+                                <input type="number" step="0.001" min="0.001" value={form.avgWeightKg} onChange={(e) => field('avgWeightKg', e.target.value)} placeholder="Ej: 2.5" data-testid="avg-weight" className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
+                            </div>
+                        )}
                         {error && <p className="col-span-2 text-red-500 text-sm">{error}</p>}
                         <div className="col-span-2 flex gap-3">
                             <button type="submit" disabled={saving} className="bg-[#4166e0] text-white px-4 py-2 rounded text-sm font-medium hover:bg-[#3155c9] disabled:opacity-50">
@@ -464,12 +488,19 @@ export default function AdminProductsPage() {
                         <tbody>
                             {products.map((p) => (
                                 <tr key={p.id} className="border-b border-gray-100 hover:bg-gray-50">
-                                    <td className="px-4 py-3 font-medium">{p.productName}</td>
+                                    <td className="px-4 py-3 font-medium">
+                                        {p.productName}
+                                        {p.isWeighable && (
+                                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 align-middle" title={p.avgWeightKg ? `≈ ${Number(p.avgWeightKg).toLocaleString('es-AR')} kg por pieza` : undefined}>
+                                                PESABLE
+                                            </span>
+                                        )}
+                                    </td>
                                     <td className="px-4 py-3 text-gray-500">{p.brand?.brandName ?? '-'}</td>
                                     <td className="px-4 py-3 text-gray-500">{p.category?.categoryName ?? '-'}</td>
                                     <td className="px-4 py-3 text-gray-500">{formatPresentation(p)}</td>
-                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceGastronomicos)}</td>
-                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceMercados)}</td>
+                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceGastronomicos)}{p.isWeighable && <span className="text-gray-400">/kg</span>}</td>
+                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceMercados)}{p.isWeighable && <span className="text-gray-400">/kg</span>}</td>
                                     {userIsAdmin && <td className="px-4 py-3 text-gray-500 text-right whitespace-nowrap">{fmtMoney(p.costPrice)}</td>}
                                     <td className="px-4 py-3">
                                         {userIsAdmin && editingStockId === p.id ? (

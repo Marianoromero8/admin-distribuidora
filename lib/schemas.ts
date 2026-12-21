@@ -33,6 +33,9 @@ export const ApiProductSchema = z.object({
   stock: z.coerce.number().optional(),
   available: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
+  // Pesable: precio por kg, se vende por piezas y se pesa después
+  isWeighable: z.boolean().optional(),
+  avgWeightKg: z.coerce.number().nullable().optional(),
   brand: ApiBrandSchema.optional().nullable(),
   category: ApiCategorySchema.optional().nullable(),
   createdAt: z.string().optional(),
