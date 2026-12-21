@@ -3,16 +3,30 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
-import { getUser, clearAuth, isSessionExpired, updateLastActivity } from '@/lib/auth';
-
-const ADMIN_ONLY_PATHS = ['/categories', '/brands', '/usuarios', '/anuncios', '/punto-fiesta', '/stock', '/zonas'];
+import {
+    getUser,
+    clearAuth,
+    isSessionExpired,
+    updateLastActivity,
+    updateStoredUser,
+    canAccess,
+    homeFor,
+    NAV_ITEMS,
+    STAFF_ROLES,
+    ROLE_LABELS,
+    type Role,
+} from '@/lib/auth';
+import { getMe } from '@/services/userService';
 
 function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [checked, setChecked] = useState(false);
-    const [userRole, setUserRole] = useState<string | null>(null);
+    const [userRole, setUserRole] = useState<Role | null>(null);
+    // Rol vigente traído del backend (puede diferir del guardado al loguearse:
+    // un ADMIN pudo cambiarlo, o venía del viejo EMPLOYEE).
+    const [syncedRole, setSyncedRole] = useState<Role | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     useEffect(() => {
@@ -21,26 +35,45 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const user = getUser();
-        if (!user || (user.role !== 'ADMIN' && user.role !== 'EMPLOYEE')) {
-            router.replace('/login');
-            return;
-        }
-        if (isSessionExpired()) {
+        if (!user || isSessionExpired()) {
             clearAuth();
             router.replace('/login');
             return;
         }
-        if (user.role !== 'ADMIN' && ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
-            // Bloquea el mount de la página ADMIN-only antes de que dispare sus
-            // propios fetches (si no, un EMPLOYEE que entra por URL directa ve
-            // un borbotón de 403 mientras el hook de la página redirige).
-            router.replace('/dashboard');
+        getMe()
+            .then((me) => {
+                if (me.role !== user.role || me.name !== user.name) {
+                    updateStoredUser({ ...user, role: me.role, name: me.name });
+                }
+                setSyncedRole(me.role);
+            })
+            .catch(() => {
+                // 401 → fetchWithAuth ya limpia la sesión y manda a /login.
+            });
+    }, [router]);
+
+    useEffect(() => {
+        const user = getUser();
+        if (!user) return;
+        const role = syncedRole ?? user.role;
+        // Rol guardado de una versión vieja (ej. EMPLOYEE): esperar el del backend.
+        if (!syncedRole && !(Object.keys(ROLE_LABELS) as string[]).includes(role)) return;
+        if (!STAFF_ROLES.includes(role)) {
+            clearAuth();
+            router.replace('/login');
+            return;
+        }
+        if (!canAccess(role, pathname)) {
+            // Bloquea el mount de la página antes de que dispare sus propios
+            // fetches (si no, quien entra por URL directa ve un borbotón de 403).
+            setChecked(false);
+            router.replace(homeFor(role));
             return;
         }
         updateLastActivity();
-        setUserRole(user.role);
+        setUserRole(role);
         setChecked(true);
-    }, [router, pathname]);
+    }, [router, pathname, syncedRole]);
 
     if (!checked) return null;
 
@@ -49,19 +82,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
         router.push('/login');
     };
 
-    const navItems = [
-        { href: '/dashboard', label: 'Inicio', roles: ['ADMIN', 'EMPLOYEE'], exact: true },
-        { href: '/clientes', label: 'Clientes', roles: ['ADMIN', 'EMPLOYEE'] },
-        { href: '/zonas', label: 'Zonas', roles: ['ADMIN'] },
-        { href: '/products', label: 'Productos', roles: ['ADMIN', 'EMPLOYEE'] },
-        { href: '/stock', label: 'Stock', roles: ['ADMIN'] },
-        { href: '/categories', label: 'Categorías', roles: ['ADMIN'] },
-        { href: '/brands', label: 'Marcas', roles: ['ADMIN'] },
-        { href: '/usuarios', label: 'Usuarios', roles: ['ADMIN'] },
-        { href: '/anuncios', label: 'Anuncios', roles: ['ADMIN'] },
-        { href: '/punto-fiesta', label: 'Punto Fiesta', roles: ['ADMIN'] },
-        { href: '/perfil', label: 'Perfil', roles: ['ADMIN', 'EMPLOYEE'] },
-    ].filter((item) => !userRole || item.roles.includes(userRole));
+    const navItems = NAV_ITEMS.filter((item) => userRole && item.roles.includes(userRole));
 
     const isPF = pathname.startsWith('/punto-fiesta');
     const pfTab = searchParams.get('tab') ?? 'summary';

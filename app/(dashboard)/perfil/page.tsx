@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getMe, getMySchedule } from '@/services/userService';
 import type { ApiUser, ApiSchedule } from '@/lib/schemas';
+import { ROLE_LABELS, ROLE_COLORS } from '@/lib/auth';
 
 const DAYS = [
     { key: 'MONDAY', label: 'Lunes' },
@@ -12,13 +13,6 @@ const DAYS = [
     { key: 'SATURDAY', label: 'Sábado' },
     { key: 'SUNDAY', label: 'Domingo' },
 ];
-
-const ROLE_LABELS: Record<string, string> = { ADMIN: 'Admin', EMPLOYEE: 'Empleado', CLIENT: 'Cliente' };
-const ROLE_COLORS: Record<string, string> = {
-    ADMIN: 'bg-purple-100 text-purple-700',
-    EMPLOYEE: 'bg-blue-100 text-blue-700',
-    CLIENT: 'bg-gray-100 text-gray-600',
-};
 
 export default function PerfilPage() {
     const [user, setUser] = useState<ApiUser | null>(null);
@@ -82,7 +76,10 @@ export default function PerfilPage() {
             </div>
 
             <div className="bg-white rounded-lg border border-gray-200 p-6 max-w-xl">
-                <h2 className="font-semibold text-gray-700 mb-4">Mi horario semanal</h2>
+                <h2 className="font-semibold text-gray-700 mb-1">
+                    {user.role === 'DRIVER' ? 'Mis zonas de reparto' : 'Mi horario semanal'}
+                </h2>
+                <p className="text-xs text-gray-400 mb-4">Zonas que te tocan cada día y los barrios que incluye cada una.</p>
                 <div className="border border-gray-200 rounded overflow-hidden">
                     <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -107,9 +104,17 @@ export default function PerfilPage() {
                                     <tr key={entry.id} className="border-t border-gray-100">
                                         <td className="px-3 py-2 text-gray-500 font-medium">{idx === 0 ? d.label : ''}</td>
                                         <td className="px-3 py-2 text-gray-700">
-                                            {entry.zone?.zoneName ?? '-'}
-                                            {entry.assignmentType === 'DRIVER' && (
+                                            <span className="font-medium">{entry.zone?.zoneName ?? '-'}</span>
+                                            {/* Un ADMIN puede figurar como vendedor y como repartidor: se aclara cuál. */}
+                                            {user.role === 'ADMIN' && entry.assignmentType === 'DRIVER' && (
                                                 <span className="ml-2 text-xs bg-orange-100 text-orange-700 rounded px-1.5 py-0.5">Reparto</span>
+                                            )}
+                                            {entry.zone?.barrios && entry.zone.barrios.length > 0 ? (
+                                                <span className="block text-xs text-gray-500 mt-0.5">
+                                                    {entry.zone.barrios.map((b) => b.name).join(' · ')}
+                                                </span>
+                                            ) : (
+                                                <span className="block text-xs text-gray-300 italic mt-0.5">Sin barrios cargados</span>
                                             )}
                                         </td>
                                     </tr>

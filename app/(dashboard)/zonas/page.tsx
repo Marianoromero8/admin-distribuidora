@@ -435,7 +435,11 @@ export default function ZonasPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {grid.people.map((p) => (
+                            {/* Un VENDEDOR solo va en la grilla de venta y un REPARTIDOR solo en la
+                                de reparto; un ADMIN puede figurar en las dos. */}
+                            {grid.people
+                                .filter((p) => p.role === 'ADMIN' || p.role === (mode === 'SELLER' ? 'SELLER' : 'DRIVER'))
+                                .map((p) => (
                                 <tr key={p.id} className="border-b border-gray-100 align-top">
                                     <td className="py-2 pr-3 text-gray-800 whitespace-nowrap">
                                         {p.name} {p.lastname}
@@ -473,8 +477,8 @@ export default function ZonasPage() {
                     </table>
                 </div>
                 <p className="text-xs text-gray-400 mt-3">
-                    Figuran los usuarios ADMIN y EMPLOYEE activos. Los cambios para un día puntual se van a poder hacer
-                    desde los pedidos del día.
+                    En la grilla de venta figuran los vendedores y en la de reparto los repartidores (los ADMIN, en
+                    las dos). Los cambios para un día puntual se van a poder hacer desde los pedidos del día.
                 </p>
             </div>
 
