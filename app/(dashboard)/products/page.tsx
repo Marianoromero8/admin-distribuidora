@@ -8,13 +8,14 @@ import {
     uploadProductImage,
     permanentDeleteProduct,
     formatPresentation,
+    getProductPriceHistory,
 } from '@/services/productService';
 import { getAllBrandsAdminUnpaginated } from '@/services/brandService';
 import { getCategories } from '@/services/categoryService';
-import type { ApiProduct, ApiBrand, ApiCategory } from '@/lib/schemas';
+import type { ApiProduct, ApiBrand, ApiCategory, ProductPriceChange } from '@/lib/schemas';
 import { isAdmin } from '@/lib/auth';
 import Link from 'next/link';
-import { History, MoreVertical, Pencil, Power, PowerOff, Trash2 } from 'lucide-react';
+import { DollarSign, History, MoreVertical, Pencil, Power, PowerOff, Trash2, X } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -27,11 +28,34 @@ import Swal from 'sweetalert2';
 const UNITS = ['gr', 'kg', 'ml', 'lts', 'un'] as const;
 const PAGE_SIZE = 15;
 
+const fmtMoney = (v: number | null | undefined) =>
+    v === null || v === undefined
+        ? '—'
+        : v.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 });
+
+const PRICE_FIELD_LABEL: Record<ProductPriceChange['field'], string> = {
+    GASTRONOMICOS: 'Gastronómicos',
+    MERCADOS: 'Mercados',
+    COST: 'Costo',
+};
+
+const fmtDateTime = (iso: string) =>
+    new Date(iso).toLocaleString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+
 const emptyForm = {
     productName: '',
     brandId: '',
     categoryId: '',
-    price: '',
+    priceGastronomicos: '',
+    priceMercados: '',
+    costPrice: '',
     contentValue: '',
     contentUnit: 'kg',
     packQuantity: '1',
@@ -60,6 +84,10 @@ export default function AdminProductsPage() {
     const [userIsAdmin, setUserIsAdmin] = useState(false);
     const [editingStockId, setEditingStockId] = useState<string | null>(null);
     const [editingStockValue, setEditingStockValue] = useState('');
+    const [priceHistory, setPriceHistory] = useState<{
+        product: ApiProduct;
+        rows: ProductPriceChange[] | null; // null = cargando
+    } | null>(null);
 
     useEffect(() => { setUserIsAdmin(isAdmin()); }, []);
 
@@ -109,7 +137,9 @@ export default function AdminProductsPage() {
             productName: p.productName,
             brandId: p.brandId,
             categoryId: p.categoryId,
-            price: String(p.price),
+            priceGastronomicos: String(p.priceGastronomicos),
+            priceMercados: String(p.priceMercados),
+            costPrice: p.costPrice === null || p.costPrice === undefined ? '' : String(p.costPrice),
             contentValue: String(p.contentValue),
             contentUnit: p.contentUnit,
             packQuantity: String(p.packQuantity),
@@ -137,11 +167,15 @@ export default function AdminProductsPage() {
         setError('');
         setSaving(true);
 
+        // Costo vacío = sin costo (en una edición, null lo borra).
+        const costPrice = form.costPrice.trim() === '' ? null : parseFloat(form.costPrice);
         const payload = {
             productName: form.productName,
             brandId: form.brandId,
             categoryId: form.categoryId,
-            price: parseFloat(form.price),
+            priceGastronomicos: parseFloat(form.priceGastronomicos),
+            priceMercados: parseFloat(form.priceMercados),
+            costPrice,
             contentValue: parseFloat(form.contentValue),
             contentUnit: form.contentUnit,
             packQuantity: parseInt(form.packQuantity),
@@ -245,6 +279,17 @@ export default function AdminProductsPage() {
         setEditingStockId(null);
     };
 
+    const openPriceHistory = async (product: ApiProduct) => {
+        setPriceHistory({ product, rows: null });
+        try {
+            const rows = await getProductPriceHistory(product.id);
+            setPriceHistory({ product, rows });
+        } catch (e) {
+            setPriceHistory(null);
+            Swal.fire('Error', e instanceof Error ? e.message : 'No se pudo cargar el historial de precios', 'error');
+        }
+    };
+
     const startItem = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
     const endItem = Math.min(page * PAGE_SIZE, total);
 
@@ -314,8 +359,18 @@ export default function AdminProductsPage() {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm text-gray-600 mb-1">Precio</label>
-                            <input type="number" step="0.01" value={form.price} onChange={(e) => field('price', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
+                            <label className="block text-sm text-gray-600 mb-1">Precio Gastronómicos</label>
+                            <input type="number" step="0.01" min="0.01" value={form.priceGastronomicos} onChange={(e) => field('priceGastronomicos', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
+                        </div>
+                        <div>
+                            <label className="block text-sm text-gray-600 mb-1">Precio Mercados / Almacenes</label>
+                            <input type="number" step="0.01" min="0.01" value={form.priceMercados} onChange={(e) => field('priceMercados', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
+                        </div>
+                        <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                                Precio de costo <span className="text-gray-400">(opcional, solo lo ven los ADMIN)</span>
+                            </label>
+                            <input type="number" step="0.01" min="0.01" value={form.costPrice} onChange={(e) => field('costPrice', e.target.value)} className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
                         </div>
                         <div>
                             <label className="block text-sm text-gray-600 mb-1">Stock</label>
@@ -398,7 +453,9 @@ export default function AdminProductsPage() {
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Marca</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Categoría</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Presentación</th>
-                                <th className="text-left px-4 py-3 text-gray-600 font-medium">Precio</th>
+                                <th className="text-right px-4 py-3 text-gray-600 font-medium whitespace-nowrap">Gastronómicos</th>
+                                <th className="text-right px-4 py-3 text-gray-600 font-medium whitespace-nowrap">Mercados</th>
+                                {userIsAdmin && <th className="text-right px-4 py-3 text-gray-600 font-medium whitespace-nowrap">Costo</th>}
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Stock</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Estado</th>
                                 {userIsAdmin && <th className="text-left px-4 py-3 text-gray-600 font-medium">Acciones</th>}
@@ -411,7 +468,9 @@ export default function AdminProductsPage() {
                                     <td className="px-4 py-3 text-gray-500">{p.brand?.brandName ?? '-'}</td>
                                     <td className="px-4 py-3 text-gray-500">{p.category?.categoryName ?? '-'}</td>
                                     <td className="px-4 py-3 text-gray-500">{formatPresentation(p)}</td>
-                                    <td className="px-4 py-3 text-gray-500">${p.price}</td>
+                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceGastronomicos)}</td>
+                                    <td className="px-4 py-3 text-gray-700 text-right whitespace-nowrap">{fmtMoney(p.priceMercados)}</td>
+                                    {userIsAdmin && <td className="px-4 py-3 text-gray-500 text-right whitespace-nowrap">{fmtMoney(p.costPrice)}</td>}
                                     <td className="px-4 py-3">
                                         {userIsAdmin && editingStockId === p.id ? (
                                             <input
@@ -460,6 +519,10 @@ export default function AdminProductsPage() {
                                                             <History className="h-4 w-4 text-gray-500" />
                                                             Movimientos de stock
                                                         </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => openPriceHistory(p)}>
+                                                        <DollarSign className="h-4 w-4 text-gray-500" />
+                                                        Historial de precios
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     {p.available !== false ? (
@@ -531,6 +594,55 @@ export default function AdminProductsPage() {
                             <span>{total === 0 ? '0 resultados' : `${startItem}–${endItem} de ${total}`}</span>
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Historial de precios (ADMIN) */}
+            {priceHistory && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setPriceHistory(null)}>
+                    <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-gray-200">
+                            <div>
+                                <h2 className="font-semibold text-gray-800">Historial de precios</h2>
+                                <p className="text-sm text-gray-500">{priceHistory.product.productName}</p>
+                            </div>
+                            <button onClick={() => setPriceHistory(null)} className="p-1 rounded hover:bg-gray-100" aria-label="Cerrar">
+                                <X className="h-4 w-4 text-gray-500" />
+                            </button>
+                        </div>
+                        <div className="overflow-auto">
+                            {priceHistory.rows === null ? (
+                                <p className="text-gray-500 text-sm p-5">Cargando...</p>
+                            ) : priceHistory.rows.length === 0 ? (
+                                <p className="text-gray-400 text-sm p-5">
+                                    Sin cambios registrados. Los precios cargados antes de las listas de precios no tienen historial.
+                                </p>
+                            ) : (
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
+                                        <tr>
+                                            <th className="text-left px-4 py-2 text-gray-600 font-medium">Fecha</th>
+                                            <th className="text-left px-4 py-2 text-gray-600 font-medium">Precio</th>
+                                            <th className="text-right px-4 py-2 text-gray-600 font-medium">Antes</th>
+                                            <th className="text-right px-4 py-2 text-gray-600 font-medium">Después</th>
+                                            <th className="text-left px-4 py-2 text-gray-600 font-medium">Usuario</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {priceHistory.rows.map((r) => (
+                                            <tr key={r.id} className="border-b border-gray-100">
+                                                <td className="px-4 py-2 text-gray-500 whitespace-nowrap">{fmtDateTime(r.createdAt)}</td>
+                                                <td className="px-4 py-2 text-gray-700">{PRICE_FIELD_LABEL[r.field]}</td>
+                                                <td className="px-4 py-2 text-gray-500 text-right whitespace-nowrap">{fmtMoney(r.oldValue)}</td>
+                                                <td className="px-4 py-2 text-gray-800 text-right whitespace-nowrap font-medium">{fmtMoney(r.newValue)}</td>
+                                                <td className="px-4 py-2 text-gray-500">{r.user ? `${r.user.name} ${r.user.lastname}` : '—'}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

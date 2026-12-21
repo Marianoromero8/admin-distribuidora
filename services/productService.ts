@@ -1,4 +1,10 @@
-import { ProductsApiResponseSchema, ApiProduct, PaginatedProducts } from '@/lib/schemas';
+import {
+    ProductsApiResponseSchema,
+    ApiProduct,
+    PaginatedProducts,
+    ProductPriceChange,
+    ProductPriceChangeSchema,
+} from '@/lib/schemas';
 import { getBrands } from '@/services/brandService';
 import { getCategories } from '@/services/categoryService';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
@@ -68,7 +74,9 @@ export async function createProduct(data: {
     productName: string;
     brandId: string;
     categoryId: string;
-    price: number;
+    priceGastronomicos: number;
+    priceMercados: number;
+    costPrice?: number | null;
     contentValue: number;
     contentUnit: string;
     packQuantity: number;
@@ -87,7 +95,9 @@ export async function updateProduct(id: string, data: Partial<{
     productName: string;
     brandId: string;
     categoryId: string;
-    price: number;
+    priceGastronomicos: number;
+    priceMercados: number;
+    costPrice: number | null; // null = borrar el costo
     contentValue: number;
     contentUnit: string;
     packQuantity: number;
@@ -111,6 +121,12 @@ export async function uploadProductImage(id: string, file: File): Promise<ApiPro
         body: fd,
     });
     return (await res.json()).data;
+}
+
+export async function getProductPriceHistory(id: string): Promise<ProductPriceChange[]> {
+    const res = await fetchWithAuth(`${BASE}/products/${id}/price-history`);
+    const json = await res.json();
+    return ProductPriceChangeSchema.array().parse(json.data);
 }
 
 export async function deleteProduct(id: string): Promise<void> {
