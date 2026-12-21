@@ -116,7 +116,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                     <div>
                         <h2 className="font-semibold text-gray-700">Pesables {scope && <span className="text-gray-500 font-normal">— {scope}</span>}</h2>
                         <p className="text-xs text-gray-500">
-                            Imprimí la hoja, pesá y cargá el peso real de cada pieza: el importe se suma al pedido. Usa el día de reparto y
+                            Imprimí la hoja, pesá y cargá el peso total de cada renglón (si son varias piezas, se pesan todas juntas): el importe se suma al pedido. Usa el día de reparto y
                             el vendedor elegidos abajo.
                         </p>
                         {lines.length > 0 && (
@@ -165,7 +165,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Producto</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium">Piezas</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Precio /kg</th>
-                                    <th className="text-left px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Peso real (kg)</th>
+                                    <th className="text-left px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Peso total (kg)</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium">Importe</th>
                                 </tr>
                             </thead>
@@ -227,11 +227,11 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                 createPortal(
                     <div className="hidden print:block text-black" data-testid="weigh-sheet">
                         <h1 className="text-lg font-bold mb-1">Hoja de pesables — {scope}</h1>
-                        <p className="text-xs mb-3">Anotá el peso real de cada pieza (kg).</p>
+                        <p className="text-xs mb-3">Anotá el peso total de cada renglón en kg (si son varias piezas, todas juntas).</p>
                         <table className="w-full text-sm border-collapse">
                             <thead>
                                 <tr>
-                                    {['N° cliente', 'Nombre y apellido', 'Fiambre', 'Piezas', 'Peso (kg)'].map((h) => (
+                                    {['N° cliente', 'Nombre y apellido', 'Fiambre', 'Piezas', 'Peso total (kg)'].map((h) => (
                                         <th key={h} className="border border-black px-2 py-1 text-left">
                                             {h}
                                         </th>
