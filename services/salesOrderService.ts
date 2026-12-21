@@ -21,6 +21,10 @@ export interface SalesOrderItem {
     unitPrice: string | number;
     discountPercent: string | number;
     lineTotal: string | number;
+    // Pesable: precio por kg; importe con el peso real si ya se pesó, si no con el estimado.
+    isWeighable: boolean;
+    estimatedWeightKg: string | number | null;
+    weightKg: string | number | null;
 }
 
 export interface SalesOrder {
@@ -34,6 +38,8 @@ export interface SalesOrder {
     subtotal: string | number;
     discountTotal: string | number;
     total: string | number;
+    /** true = algún pesable sin pesar: el total es estimado. */
+    weightPending: boolean;
     notes: string | null;
     cancelReason: string | null;
     cancelledAt: string | null;
@@ -148,14 +154,55 @@ export async function cancelSalesOrder(id: string, reason?: string): Promise<Sal
     return (await res.json()).data;
 }
 
+// --- pesables ---
+
+export interface WeighableLine {
+    itemId: string;
+    orderId: string;
+    orderNumber: number;
+    orderStatus: SalesOrderStatus;
+    customer: { id: string; customerNumber: number; businessName: string; contactName: string | null; address: string | null };
+    seller: PersonRef;
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: string | number;
+    discountPercent: string | number;
+    estimatedWeightKg: string | number | null;
+    weightKg: string | number | null;
+    lineTotal: string | number;
+    weighedAt: string | null;
+    weighedBy: PersonRef;
+}
+
+/** Renglones pesables de un día de reparto (planilla / carga de pesos). ADMIN. */
+export async function getWeighables(deliveryDate: string): Promise<WeighableLine[]> {
+    const res = await fetchWithAuth(`${BASE}/weighables?deliveryDate=${deliveryDate}`);
+    return (await res.json()).data;
+}
+
+/** Carga (o borra, con null) pesos reales. ADMIN. */
+export async function setWeights(items: { itemId: string; weightKg: number | null }[]): Promise<{ updatedOrders: number[] }> {
+    const res = await fetchWithAuth(`${BASE}/weights`, { method: 'PUT', body: JSON.stringify({ items }) });
+    return (await res.json()).data;
+}
+
+export const fmtKg = (kg: number | string) =>
+    `${Number(kg).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 3 })} kg`;
+
 // --- dinero (mismo cálculo que el backend: centavos enteros) ---
 
 export const fmtMoney = (n: number | string) =>
     `$${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** Neto de un renglón en centavos: precio × cantidad − descuento %, redondeado. */
-export function lineCents(unitPrice: number, quantity: number, discountPercent: number) {
-    const gross = Math.round(unitPrice * 100) * quantity;
+/** Bruto de un renglón en centavos. Pesable (`grams`): precio por kg × gramos / 1000. */
+export function grossCents(unitPrice: number, quantity: number, grams: number | null = null) {
+    return grams === null ? Math.round(unitPrice * 100) * quantity : Math.round((Math.round(unitPrice * 100) * grams) / 1000);
+}
+
+/** Neto de un renglón en centavos: bruto − descuento %, redondeado. */
+export function lineCents(unitPrice: number, quantity: number, discountPercent: number, grams: number | null = null) {
+    const gross = grossCents(unitPrice, quantity, grams);
     return gross - Math.round((gross * Math.round(discountPercent * 100)) / 10_000);
 }
 

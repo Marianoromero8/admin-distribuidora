@@ -167,8 +167,9 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <div className="min-h-screen flex flex-col lg:flex-row bg-[#f5f2eb]">
-            <header className="lg:hidden flex items-center justify-between px-4 h-14 bg-[#0f1628] shrink-0">
+        <div className="min-h-screen flex flex-col lg:flex-row bg-[#f5f2eb] print:bg-white">
+            {/* Al imprimir (planillas) solo sale el contenido: sin menú ni encabezado. */}
+            <header className="lg:hidden print:hidden flex items-center justify-between px-4 h-14 bg-[#0f1628] shrink-0">
                 <button onClick={() => setDrawerOpen(true)} aria-label="Abrir menú">
                     <Menu className="h-6 w-6 text-white" />
                 </button>
@@ -184,7 +185,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                 />
             )}
             <aside
-                className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0f1628] flex flex-col py-8 px-5 gap-1 shrink-0 transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-56 ${
+                className={`print:hidden fixed inset-y-0 left-0 z-40 w-64 bg-[#0f1628] flex flex-col py-8 px-5 gap-1 shrink-0 transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 lg:w-56 ${
                     drawerOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}
             >
@@ -225,7 +226,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
                     </button>
                 </div>
             </aside>
-            <main className="flex-1 p-4 lg:p-10 overflow-auto">{children}</main>
+            <main className="flex-1 p-4 lg:p-10 print:p-0 overflow-auto">{children}</main>
         </div>
     );
 }
