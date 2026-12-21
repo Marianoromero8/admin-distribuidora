@@ -21,6 +21,7 @@ import {
     type SellerSummary,
 } from '@/services/salesOrderService';
 import OrderForm from './OrderForm';
+import WeighPanel from './WeighPanel';
 
 const PAGE_SIZE = 20;
 const FILTER =
@@ -72,6 +73,9 @@ export default function PedidosPage() {
     const [expanded, setExpanded] = useState<string | null>(null);
     const [details, setDetails] = useState<Record<string, SalesOrder>>({});
     const [form, setForm] = useState<FormState>(null);
+    // Pesables (ADMIN): panel para imprimir la hoja y cargar los pesos del día/vendedor elegidos.
+    const [weighOpen, setWeighOpen] = useState(false);
+    const [sheetSlot, setSheetSlot] = useState<HTMLDivElement | null>(null);
 
     // Datos base: fecha por defecto (del servidor, hora argentina), productos y vendedores.
     useEffect(() => {
@@ -197,8 +201,11 @@ export default function PedidosPage() {
     const allCount = summary.reduce((s, x) => s + x.count, 0);
     const allTotal = summary.reduce((s, x) => s + x.total, 0);
 
+    const tabSeller = summary.find((s) => s.sellerId === sellerTab)?.seller;
+
     return (
-        <div>
+        <>
+        <div className="print:hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
@@ -208,13 +215,26 @@ export default function PedidosPage() {
                             : 'Tus pedidos. Los podés editar o cancelar mientras no se hayan impreso.'}
                     </p>
                 </div>
-                <button
-                    onClick={() => setForm({ mode: 'create' })}
-                    disabled={!meta}
-                    className="bg-[#4166e0] text-white px-4 py-2 rounded text-sm font-medium hover:bg-[#3155c9] disabled:opacity-50"
-                >
-                    + Nuevo pedido
-                </button>
+                <div className="flex gap-2 flex-wrap">
+                    {userIsAdmin && (
+                        <button
+                            onClick={() => setWeighOpen((v) => !v)}
+                            className={`px-4 py-2 rounded text-sm font-medium border ${
+                                weighOpen ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                            }`}
+                            data-testid="open-weigh"
+                        >
+                            Pesables
+                        </button>
+                    )}
+                    <button
+                        onClick={() => setForm({ mode: 'create' })}
+                        disabled={!meta}
+                        className="bg-[#4166e0] text-white px-4 py-2 rounded text-sm font-medium hover:bg-[#3155c9] disabled:opacity-50"
+                    >
+                        + Nuevo pedido
+                    </button>
+                </div>
             </div>
 
             {form && meta && (
@@ -338,6 +358,17 @@ export default function PedidosPage() {
                 </p>
             )}
 
+            {userIsAdmin && weighOpen && (
+                <WeighPanel
+                    deliveryDate={deliveryDate}
+                    sellerId={sellerTab}
+                    sellerName={sellerTab && tabSeller ? personName(tabSeller) : undefined}
+                    onSaved={load}
+                    onClose={() => setWeighOpen(false)}
+                    sheetSlot={sheetSlot}
+                />
+            )}
+
             {loading && orders.length === 0 ? (
                 <p className="text-gray-500">Cargando...</p>
             ) : (
@@ -455,6 +486,9 @@ export default function PedidosPage() {
                 </div>
             )}
         </div>
+        {/* Hoja de pesables: lo único que sale al imprimir desde esta pantalla. */}
+        <div ref={setSheetSlot} />
+        </>
     );
 }
 
