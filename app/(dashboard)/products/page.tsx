@@ -63,7 +63,6 @@ const emptyForm = {
     stock: '0',
     isFeatured: false,
     isWeighable: false,
-    avgWeightKg: '',
 };
 
 export default function AdminProductsPage() {
@@ -149,7 +148,6 @@ export default function AdminProductsPage() {
             stock: String(p.stock ?? 0),
             isFeatured: p.isFeatured ?? false,
             isWeighable: p.isWeighable ?? false,
-            avgWeightKg: p.avgWeightKg === null || p.avgWeightKg === undefined ? '' : String(p.avgWeightKg),
         });
         setImageFile(null);
         setImagePreview(p.productImage ?? '');
@@ -187,14 +185,7 @@ export default function AdminProductsPage() {
             stock: parseInt(form.stock),
             isFeatured: form.isFeatured,
             isWeighable: form.isWeighable,
-            // Peso promedio por pieza: solo tiene sentido en un pesable (vacío = sin promedio).
-            avgWeightKg: form.isWeighable && form.avgWeightKg.trim() !== '' ? parseFloat(form.avgWeightKg) : null,
         };
-        if (form.isWeighable && !(payload.avgWeightKg && payload.avgWeightKg > 0)) {
-            setError('Un producto pesable necesita el peso promedio por pieza (kg).');
-            setSaving(false);
-            return;
-        }
         let savedId = editingId;
         try {
             if (editingId) {
@@ -444,14 +435,7 @@ export default function AdminProductsPage() {
                                 <label htmlFor="isWeighable" className="text-sm text-gray-600">Pesable (precio por kg, se vende por pieza y se pesa)</label>
                             </div>
                         </div>
-                        {form.isWeighable && (
-                            <div>
-                                <label className="block text-sm text-gray-600 mb-1">
-                                    Peso promedio por pieza (kg) <span className="text-gray-400">para el total estimado del pedido</span>
-                                </label>
-                                <input type="number" step="0.001" min="0.001" value={form.avgWeightKg} onChange={(e) => field('avgWeightKg', e.target.value)} placeholder="Ej: 2.5" data-testid="avg-weight" className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
-                            </div>
-                        )}
+
                         {error && <p className="col-span-2 text-red-500 text-sm">{error}</p>}
                         <div className="col-span-2 flex gap-3">
                             <button type="submit" disabled={saving} className="bg-[#4166e0] text-white px-4 py-2 rounded text-sm font-medium hover:bg-[#3155c9] disabled:opacity-50">
@@ -491,7 +475,7 @@ export default function AdminProductsPage() {
                                     <td className="px-4 py-3 font-medium">
                                         {p.productName}
                                         {p.isWeighable && (
-                                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 align-middle" title={p.avgWeightKg ? `≈ ${Number(p.avgWeightKg).toLocaleString('es-AR')} kg por pieza` : undefined}>
+                                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 align-middle" title="Precio por kg: el importe se suma al cargar el peso">
                                                 PESABLE
                                             </span>
                                         )}

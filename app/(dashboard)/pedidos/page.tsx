@@ -413,7 +413,7 @@ export default function PedidosPage() {
                                                     {fmtMoney(o.total)}
                                                     {o.weightPending && o.status !== 'CANCELLED' && (
                                                         <span className="block text-[11px] font-normal text-amber-700" title="Hay pesables sin pesar">
-                                                            estimado · falta pesar
+                                                            + pesables (falta pesar)
                                                         </span>
                                                     )}
                                                 </td>
@@ -517,7 +517,7 @@ function OrderDetail({ order }: { order: SalesOrder }) {
                                 ) : i.weightKg !== null ? (
                                     fmtKg(i.weightKg)
                                 ) : (
-                                    <span className="text-amber-700">≈ {fmtKg(i.estimatedWeightKg ?? 0)} (sin pesar)</span>
+                                    <span className="text-amber-700">a pesar</span>
                                 )}
                             </td>
                             <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -525,7 +525,9 @@ function OrderDetail({ order }: { order: SalesOrder }) {
                                 {i.isWeighable && <span className="text-gray-400">/kg</span>}
                             </td>
                             <td className="px-3 py-2 text-right">{Number(i.discountPercent) > 0 ? `${Number(i.discountPercent)} %` : '—'}</td>
-                            <td className="px-3 py-2 text-right font-medium whitespace-nowrap">{fmtMoney(i.lineTotal)}</td>
+                            <td className="px-3 py-2 text-right font-medium whitespace-nowrap">
+                                {i.isWeighable && i.weightKg === null ? <span className="text-amber-700 font-normal">a pesar</span> : fmtMoney(i.lineTotal)}
+                            </td>
                         </tr>
                     ))}
                 </tbody>
@@ -556,7 +558,7 @@ function OrderDetail({ order }: { order: SalesOrder }) {
                         <span>−{fmtMoney(order.discountTotal)}</span>
                     </div>
                     <div className="flex justify-between font-bold text-gray-800">
-                        <span>{order.weightPending && order.status !== 'CANCELLED' ? 'Total estimado' : 'Total'}</span>
+                        <span>{order.weightPending && order.status !== 'CANCELLED' ? 'Total (falta sumar pesables)' : 'Total'}</span>
                         <span>{fmtMoney(order.total)}</span>
                     </div>
                 </div>

@@ -21,9 +21,8 @@ export interface SalesOrderItem {
     unitPrice: string | number;
     discountPercent: string | number;
     lineTotal: string | number;
-    // Pesable: precio por kg; importe con el peso real si ya se pesó, si no con el estimado.
+    // Pesable: precio por kg; el importe (lineTotal) es 0 hasta que se carga el peso real.
     isWeighable: boolean;
-    estimatedWeightKg: string | number | null;
     weightKg: string | number | null;
 }
 
@@ -38,7 +37,7 @@ export interface SalesOrder {
     subtotal: string | number;
     discountTotal: string | number;
     total: string | number;
-    /** true = algún pesable sin pesar: el total es estimado. */
+    /** true = algún pesable sin pesar: al total todavía le falta sumarlo. */
     weightPending: boolean;
     notes: string | null;
     cancelReason: string | null;
@@ -168,7 +167,6 @@ export interface WeighableLine {
     quantity: number;
     unitPrice: string | number;
     discountPercent: string | number;
-    estimatedWeightKg: string | number | null;
     weightKg: string | number | null;
     lineTotal: string | number;
     weighedAt: string | null;
