@@ -159,9 +159,11 @@ export function lineCents(unitPrice: number, quantity: number, discountPercent: 
     return gross - Math.round((gross * Math.round(discountPercent * 100)) / 10_000);
 }
 
-/** 'YYYY-MM-DD' → 'lun 22/12' */
+const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+/** 'YYYY-MM-DD' → 'Martes 22/12' (día de la semana + día/mes). */
 export function fmtDeliveryDate(date: string) {
-    const d = new Date(`${date}T12:00:00Z`);
-    const day = d.toLocaleDateString('es-AR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-    return `${day} ${date.slice(8, 10)}/${date.slice(5, 7)}`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+    const weekday = WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()];
+    return `${weekday} ${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }

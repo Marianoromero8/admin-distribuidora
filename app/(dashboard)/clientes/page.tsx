@@ -451,7 +451,7 @@ export default function ClientesPage() {
                 <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Buscar por N°, nombre, CUIT, DNI o teléfono..."
+                    placeholder="Buscar por N°, nombre, dirección, CUIT, DNI o teléfono..."
                     className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0] bg-white w-full sm:w-80"
                 />
                 <select value={filterPriceList} onChange={(e) => { setFilterPriceList(e.target.value as PriceList | ''); setPage(1); }} className="border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0] bg-white">
