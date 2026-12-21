@@ -97,7 +97,6 @@ export async function createProduct(data: {
     stock?: number;
     isFeatured?: boolean;
     isWeighable?: boolean;
-    avgWeightKg?: number | null;
 }): Promise<ApiProduct> {
     const res = await fetchWithAuth(`${BASE}/products`, {
         method: 'POST',
@@ -121,7 +120,6 @@ export async function updateProduct(id: string, data: Partial<{
     available: boolean;
     isFeatured: boolean;
     isWeighable: boolean;
-    avgWeightKg: number | null;
 }>): Promise<ApiProduct> {
     const res = await fetchWithAuth(`${BASE}/products/${id}`, {
         method: 'PUT',

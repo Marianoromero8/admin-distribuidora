@@ -27,8 +27,6 @@ interface Line {
     max: number;
     /** Pesable: precio por kg; se piden piezas y el importe sale del peso. */
     isWeighable: boolean;
-    /** Peso estimado por pieza, en gramos (promedio del producto). */
-    gramsPerPiece: number;
     /** Peso real ya cargado (al editar) y las piezas con las que se pesó: si cambian las piezas, hay que volver a pesar. */
     weightKg: number | null;
     weighedQty: number | null;
@@ -110,7 +108,6 @@ export default function OrderForm({
                 discountPercent: String(Number(i.discountPercent)),
                 max: (product?.stock ?? 0) + i.quantity,
                 isWeighable: i.isWeighable,
-                gramsPerPiece: i.isWeighable ? Math.round(toGrams(i.estimatedWeightKg ?? 0) / i.quantity) : 0,
                 weightKg: i.weightKg === null || i.weightKg === undefined ? null : Number(i.weightKg),
                 weighedQty: i.weightKg === null || i.weightKg === undefined ? null : i.quantity,
             };
@@ -182,9 +179,7 @@ export default function OrderForm({
                       ? 'Sin stock'
                       : price <= 0
                         ? 'Sin precio en esta lista'
-                        : p.isWeighable && !(Number(p.avgWeightKg) > 0)
-                          ? 'Pesable sin peso promedio'
-                          : null;
+                        : null;
                 return { product: p, max, price, reason };
             });
     }, [products, productSearch, priceList, reserved, inOrder]);
@@ -200,7 +195,6 @@ export default function OrderForm({
                 discountPercent: '0',
                 max,
                 isWeighable: !!p.isWeighable,
-                gramsPerPiece: p.isWeighable ? toGrams(p.avgWeightKg ?? 0) : 0,
                 weightKg: null,
                 weighedQty: null,
             },
@@ -226,9 +220,9 @@ export default function OrderForm({
                   : null;
         const discountError =
             !Number.isFinite(discount) || discount < 0 || discount > 100 ? 'Entre 0 y 100' : null;
-        // Pesable: con el peso real si ya se pesó (y no cambiaron las piezas), si no el estimado.
+        // Pesable: importe con el peso real si ya se pesó (y no cambiaron las piezas); si no, 0 hasta pesarlo.
         const weighed = l.isWeighable && l.weightKg !== null && l.weighedQty === quantity;
-        const grams = l.isWeighable ? (weighed ? toGrams(l.weightKg!) : l.gramsPerPiece * (qtyError ? 0 : quantity)) : null;
+        const grams = l.isWeighable ? (weighed ? toGrams(l.weightKg!) : 0) : null;
         const cents = qtyError || discountError ? 0 : lineCents(l.unitPrice, quantity, discount, grams);
         const gross = qtyError ? 0 : grossCents(l.unitPrice, quantity, grams);
         const pending = l.isWeighable && !weighed;
@@ -278,7 +272,7 @@ export default function OrderForm({
             Swal.fire({
                 icon: 'success',
                 title: editing ? `Pedido #${saved.orderNumber} actualizado` : `Pedido #${saved.orderNumber} cargado`,
-                text: `${saved.customer?.businessName ?? ''} · reparto ${fmtDeliveryDate(saved.deliveryDate)} · ${saved.weightPending ? 'total estimado ' : ''}${fmtMoney(saved.total)}`,
+                text: `${saved.customer?.businessName ?? ''} · reparto ${fmtDeliveryDate(saved.deliveryDate)} · ${fmtMoney(saved.total)}${saved.weightPending ? ' + pesables (se suman al cargar el peso)' : ''}`,
                 confirmButtonColor: '#4166e0',
             });
             onDone(saved);
@@ -459,14 +453,14 @@ export default function OrderForm({
                         </tr>
                     </thead>
                     <tbody>
-                        {parsed.map(({ line, qtyError, discountError, cents, grams, pending }) => (
+                        {parsed.map(({ line, qtyError, discountError, cents, pending }) => (
                             <tr key={line.productId} className="border-b border-gray-100 align-top">
                                 <td className="px-3 py-2 font-medium">
                                     {line.productName}
                                     {line.isWeighable && (
                                         <p className={`text-xs font-normal ${pending ? 'text-amber-700' : 'text-green-700'}`}>
                                             {pending
-                                                ? `Pesable · ${fmtKg((grams ?? 0) / 1000)} estimados (≈ ${fmtKg(line.gramsPerPiece / 1000)} por pieza)`
+                                                ? 'Pesable · a pesar: el importe se suma al cargar el peso'
                                                 : `Pesable · pesado: ${fmtKg(line.weightKg!)}`}
                                         </p>
                                     )}
@@ -504,8 +498,7 @@ export default function OrderForm({
                                     {discountError && <p className="text-xs mt-0.5 text-red-500">{discountError}</p>}
                                 </td>
                                 <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">
-                                    {pending && <span className="text-xs font-normal text-amber-700 mr-1">≈</span>}
-                                    {fmtMoney(cents / 100)}
+                                    {pending ? <span className="text-xs font-normal text-amber-700">a pesar</span> : fmtMoney(cents / 100)}
                                 </td>
                                 <td className="px-3 py-2 text-right">
                                     <button
@@ -544,12 +537,12 @@ export default function OrderForm({
                         <span>−{fmtMoney((subtotalCents - totalCents) / 100)}</span>
                     </div>
                     <div className="flex justify-between text-lg font-bold text-gray-800 border-t border-gray-200 mt-1 pt-1">
-                        <span>{anyPending ? 'Total estimado' : 'Total'}</span>
+                        <span>{anyPending ? 'Total (sin pesables)' : 'Total'}</span>
                         <span data-testid="order-total">{fmtMoney(totalCents / 100)}</span>
                     </div>
                     {anyPending && (
                         <p className="text-xs text-amber-700 mt-1" data-testid="estimated-note">
-                            Hay pesables sin pesar: el total final sale al cargar los pesos.
+                            Falta sumar los pesables: se suman cuando se carga el peso real.
                         </p>
                     )}
                 </div>

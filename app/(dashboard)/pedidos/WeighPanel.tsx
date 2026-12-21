@@ -99,14 +99,11 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
         }
     };
 
-    /** Importe que quedaría con el peso escrito (o el estimado si está vacío). */
+    /** Importe que quedaría con el peso escrito; null si todavía no hay un peso válido. */
     const preview = (l: WeighableLine) => {
         const value = parseKg(inputs[l.itemId] ?? '');
-        const kg = value !== null && !Number.isNaN(value) ? value : Number(l.estimatedWeightKg ?? 0);
-        return {
-            cents: lineCents(Number(l.unitPrice), l.quantity, Number(l.discountPercent), Math.round(kg * 1000)),
-            estimated: value === null || Number.isNaN(value),
-        };
+        if (value === null || Number.isNaN(value) || value <= 0) return null;
+        return lineCents(Number(l.unitPrice), l.quantity, Number(l.discountPercent), Math.round(value * 1000));
     };
 
     const scope = `${deliveryDate ? fmtDeliveryDate(deliveryDate) : ''}${sellerName ? ` · ${sellerName}` : ''}`;
@@ -119,7 +116,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                     <div>
                         <h2 className="font-semibold text-gray-700">Pesables {scope && <span className="text-gray-500 font-normal">— {scope}</span>}</h2>
                         <p className="text-xs text-gray-500">
-                            Imprimí la hoja, pesá y cargá el peso real de cada pieza: el pedido pasa del total estimado al total real. Usa el día de reparto y
+                            Imprimí la hoja, pesá y cargá el peso real de cada pieza: el importe se suma al pedido. Usa el día de reparto y
                             el vendedor elegidos abajo.
                         </p>
                         {lines.length > 0 && (
@@ -167,7 +164,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Pedido</th>
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Producto</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium">Piezas</th>
-                                    <th className="text-right px-3 py-2 text-gray-600 font-medium">Estimado</th>
+                                    <th className="text-right px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Precio /kg</th>
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Peso real (kg)</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium">Importe</th>
                                 </tr>
@@ -188,7 +185,10 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                             <td className="px-3 py-2 text-gray-500">#{l.orderNumber}</td>
                                             <td className="px-3 py-2 font-medium">{l.productName}</td>
                                             <td className="px-3 py-2 text-right">{l.quantity}</td>
-                                            <td className="px-3 py-2 text-right text-gray-500 whitespace-nowrap">{fmtKg(l.estimatedWeightKg ?? 0)}</td>
+                                            <td className="px-3 py-2 text-right text-gray-500 whitespace-nowrap">
+                                                {fmtMoney(l.unitPrice)}
+                                                {Number(l.discountPercent) > 0 && <span className="block text-xs">−{Number(l.discountPercent)}%</span>}
+                                            </td>
                                             <td className="px-3 py-2">
                                                 {editable ? (
                                                     <input
@@ -211,8 +211,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                                 )}
                                             </td>
                                             <td className="px-3 py-2 text-right whitespace-nowrap">
-                                                {p.estimated && <span className="text-xs text-amber-700 mr-1">≈</span>}
-                                                {fmtMoney(p.cents / 100)}
+                                                {p === null ? <span className="text-xs text-amber-700">a pesar</span> : fmtMoney(p / 100)}
                                             </td>
                                         </tr>
                                     );
