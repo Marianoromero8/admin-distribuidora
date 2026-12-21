@@ -19,6 +19,7 @@ export async function getMySchedule(): Promise<ApiSchedule[]> {
 }
 
 export async function createEmployee(data: {
+    role: 'SELLER' | 'DRIVER';
     name: string;
     lastname: string;
     email: string;
@@ -29,7 +30,7 @@ export async function createEmployee(data: {
 }): Promise<ApiUser> {
     const res = await fetchWithAuth(`${BASE}/users`, {
         method: 'POST',
-        body: JSON.stringify({ ...data, role: 'EMPLOYEE' }),
+        body: JSON.stringify(data),
     });
     return (await res.json()).data;
 }
@@ -71,7 +72,10 @@ export async function getUserSchedule(userId: string): Promise<ApiSchedule[]> {
     return (await res.json()).data;
 }
 
-export async function addUserSchedule(userId: string, data: { zoneId: string; dayOfWeek: string }): Promise<ApiSchedule> {
+export async function addUserSchedule(
+    userId: string,
+    data: { zoneId: string; dayOfWeek: string; assignmentType: 'SELLER' | 'DRIVER' }
+): Promise<ApiSchedule> {
     const res = await fetchWithAuth(`${BASE}/users/${userId}/schedule`, {
         method: 'POST',
         body: JSON.stringify(data),

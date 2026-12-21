@@ -8,11 +8,13 @@ import { getCategories } from '@/services/categoryService';
 import { getAllUsers } from '@/services/userService';
 import { isAdmin } from '@/lib/auth';
 
-const ROLE_LABELS: Record<string, string> = { ADMIN: 'Admins', EMPLOYEE: 'Empleados', CLIENT: 'Clientes' };
-const ROLE_COLORS: Record<string, string> = {
-    ADMIN: 'bg-purple-100 text-purple-700',
-    EMPLOYEE: 'bg-blue-100 text-blue-700',
-    CLIENT: 'bg-gray-100 text-gray-600',
+import { ROLE_COLORS } from '@/lib/auth';
+
+const ROLE_LABELS: Record<string, string> = {
+    ADMIN: 'Admins',
+    SELLER: 'Vendedores',
+    DRIVER: 'Repartidores',
+    CLIENT: 'Clientes',
 };
 
 interface LowStockProduct {
@@ -130,7 +132,7 @@ export default function AdminHomePage() {
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    {(['ADMIN', 'EMPLOYEE', 'CLIENT'] as const).map((role) => {
+                                    {(['ADMIN', 'SELLER', 'DRIVER', 'CLIENT'] as const).map((role) => {
                                         const count = stats?.usersByRole[role] ?? 0;
                                         const total = stats ? Object.values(stats.usersByRole).reduce((a, b) => a + b, 0) : 1;
                                         const pct = total > 0 ? Math.round((count / total) * 100) : 0;

@@ -25,7 +25,7 @@ export const ApiProductSchema = z.object({
   price: z.coerce.number(),
   priceGastronomicos: z.coerce.number(),
   priceMercados: z.coerce.number(),
-  // Solo llega para ADMIN (el backend lo omite para EMPLOYEE y en endpoints públicos)
+  // Solo llega para ADMIN (el backend lo omite para el vendedor y en endpoints públicos)
   costPrice: z.coerce.number().nullable().optional(),
   contentValue: z.coerce.number(),
   contentUnit: z.enum(["gr", "kg", "ml", "lts", "un"]),
@@ -102,7 +102,7 @@ export const ApiUserSchema = z.object({
   phone: z.string().nullable(),
   documentType: z.string().nullable(),
   documentNumber: z.string().nullable(),
-  role: z.enum(["ADMIN", "EMPLOYEE", "CLIENT"]),
+  role: z.enum(["ADMIN", "SELLER", "DRIVER", "CLIENT"]),
   isActive: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -127,7 +127,14 @@ export const ApiScheduleSchema = z.object({
   dayOfWeek: z.enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]),
   // Vendedor (preventa) o repartidor (entrega) en la grilla semanal de zonas.
   assignmentType: z.enum(["SELLER", "DRIVER"]).optional(),
-  zone: z.object({ id: z.string(), zoneName: z.string() }).optional(),
+  zone: z
+    .object({
+      id: z.string(),
+      zoneName: z.string(),
+      // Barrios activos de la zona (vienen en /users/me/schedule y /users/:id/schedule)
+      barrios: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+    })
+    .optional(),
 });
 export type ApiSchedule = z.infer<typeof ApiScheduleSchema>;
 

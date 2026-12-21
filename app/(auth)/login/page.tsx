@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '@/services/authService';
-import { getUser } from '@/lib/auth';
+import { getUser, clearAuth, homeFor, STAFF_ROLES } from '@/lib/auth';
 
 export default function AdminLoginPage() {
     const router = useRouter();
@@ -13,8 +13,8 @@ export default function AdminLoginPage() {
 
     useEffect(() => {
         const user = getUser();
-        if (user?.role === 'ADMIN' || user?.role === 'EMPLOYEE') {
-            router.replace('/dashboard');
+        if (user && STAFF_ROLES.includes(user.role)) {
+            router.replace(homeFor(user.role));
         }
     }, [router]);
 
@@ -24,11 +24,12 @@ export default function AdminLoginPage() {
         setLoading(true);
         try {
             const user = await login(email, password);
-            if (user.role !== 'ADMIN' && user.role !== 'EMPLOYEE') {
+            if (!STAFF_ROLES.includes(user.role)) {
+                clearAuth();
                 setError('No tenés permisos para acceder al panel.');
                 return;
             }
-            router.push('/dashboard');
+            router.push(homeFor(user.role));
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Error al iniciar sesión');
         } finally {

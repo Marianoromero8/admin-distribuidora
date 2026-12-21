@@ -96,7 +96,8 @@ export default function ClientesPage() {
         // El listado de usuarios es ADMIN-only en el backend.
         if (admin) {
             getAllUsers()
-                .then((users) => setSellers(users.filter((u) => u.isActive && u.role !== 'CLIENT')))
+                // Pueden ser vendedor habitual: VENDEDOR o ADMIN activos (un repartidor no).
+                .then((users) => setSellers(users.filter((u) => u.isActive && (u.role === 'SELLER' || u.role === 'ADMIN'))))
                 .catch(console.error);
         }
     }, []);

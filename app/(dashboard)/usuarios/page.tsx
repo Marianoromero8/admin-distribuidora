@@ -13,7 +13,7 @@ import {
 } from '@/services/userService';
 import { getAllZones, createZone, deleteZone } from '@/services/zoneService';
 import type { ApiUser, ApiZone, ApiSchedule } from '@/lib/schemas';
-import { useRequireAdmin, getUser } from '@/lib/auth';
+import { useRequireAdmin, getUser, ROLE_LABELS, ROLE_COLORS } from '@/lib/auth';
 import { MoreVertical, Power, PowerOff, Trash2, X, Plus, ChevronRight } from 'lucide-react';
 import {
     DropdownMenu,
@@ -34,14 +34,11 @@ const DAYS = [
     { key: 'SUNDAY', label: 'Domingo' },
 ];
 
-const ROLE_LABELS: Record<string, string> = { ADMIN: 'Admin', EMPLOYEE: 'Empleado', CLIENT: 'Cliente' };
-const ROLE_COLORS: Record<string, string> = {
-    ADMIN: 'bg-purple-100 text-purple-700',
-    EMPLOYEE: 'bg-blue-100 text-blue-700',
-    CLIENT: 'bg-gray-100 text-gray-600',
-};
+// Función en la grilla semanal según el rol (un ADMIN figura como vendedor por defecto).
+const scheduleTypeFor = (role: ApiUser['role']): 'SELLER' | 'DRIVER' => (role === 'DRIVER' ? 'DRIVER' : 'SELLER');
 
 const emptyForm = {
+    role: 'SELLER' as 'SELLER' | 'DRIVER',
     name: '',
     lastname: '',
     email: '',
@@ -187,8 +184,11 @@ export default function AdminUsuariosPage() {
         if (!result.isConfirmed) return;
         try {
             await updateUserRole(user.id, newRole);
-            setUsers((prev) => prev.map((u) => u.id === user.id ? { ...u, role: newRole } : u));
-            setSelectedUser((prev) => prev ? { ...prev, role: newRole } : null);
+            const updated = { ...user, role: newRole };
+            setUsers((prev) => prev.map((u) => u.id === user.id ? updated : u));
+            // Al pasar de vendedor a repartidor (o al revés) el backend convierte su
+            // horario: se recarga para mostrarlo con la función nueva.
+            await openUser(updated);
         } catch (e) { Swal.fire('Error', e instanceof Error ? e.message : 'No se pudo cambiar el rol', 'error'); }
     };
 
@@ -217,6 +217,7 @@ export default function AdminUsuariosPage() {
         setSaving(true);
         try {
             const created = await createEmployee({
+                role: form.role,
                 name: form.name,
                 lastname: form.lastname,
                 email: form.email,
@@ -239,7 +240,11 @@ export default function AdminUsuariosPage() {
         if (!selectedUser || !addDay || !addZoneId) return;
         setAddingSchedule(true);
         try {
-            const s = await addUserSchedule(selectedUser.id, { zoneId: addZoneId, dayOfWeek: addDay });
+            const s = await addUserSchedule(selectedUser.id, {
+                zoneId: addZoneId,
+                dayOfWeek: addDay,
+                assignmentType: scheduleTypeFor(selectedUser.role),
+            });
             setSchedules((prev) => [...prev, s]);
             setAddDay('');
             setAddZoneId('');
@@ -325,7 +330,8 @@ export default function AdminUsuariosPage() {
                     >
                         <option value="">Todos los roles</option>
                         <option value="ADMIN">Admin</option>
-                        <option value="EMPLOYEE">Empleado</option>
+                        <option value="SELLER">Vendedor</option>
+                        <option value="DRIVER">Repartidor</option>
                         <option value="CLIENT">Cliente</option>
                     </select>
                     {filterRole && (
@@ -340,6 +346,13 @@ export default function AdminUsuariosPage() {
                     <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
                         <h2 className="font-semibold text-gray-700 mb-4">Nuevo empleado</h2>
                         <form onSubmit={handleCreateEmployee} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="col-span-2">
+                                <label className="block text-sm text-gray-600 mb-1">Rol</label>
+                                <select value={form.role} onChange={(e) => field('role', e.target.value)} className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0] bg-white">
+                                    <option value="SELLER">Vendedor</option>
+                                    <option value="DRIVER">Repartidor</option>
+                                </select>
+                            </div>
                             <div>
                                 <label className="block text-sm text-gray-600 mb-1">Nombre</label>
                                 <input value={form.name} onChange={(e) => field('name', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
@@ -590,7 +603,8 @@ export default function AdminUsuariosPage() {
                                     className="border border-gray-300 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#4166e0] bg-white"
                                 >
                                     <option value="ADMIN">Admin</option>
-                                    <option value="EMPLOYEE">Empleado</option>
+                                    <option value="SELLER">Vendedor</option>
+                                    <option value="DRIVER">Repartidor</option>
                                     <option value="CLIENT">Cliente</option>
                                 </select>
                             </div>
@@ -604,7 +618,9 @@ export default function AdminUsuariosPage() {
                     )}
 
                     {/* Weekly schedule */}
-                    <h3 className="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Horario semanal</h3>
+                    <h3 className="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">
+                        Horario semanal{selectedUser.role === 'DRIVER' ? ' (reparto)' : selectedUser.role === 'SELLER' ? ' (venta)' : ''}
+                    </h3>
                     {scheduleLoading ? (
                         <p className="text-sm text-gray-400">Cargando horario...</p>
                     ) : (
