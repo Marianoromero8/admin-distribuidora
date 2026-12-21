@@ -300,7 +300,7 @@ export default function OrderForm({
                                 autoFocus
                                 value={customerSearch}
                                 onChange={(e) => setCustomerSearch(e.target.value)}
-                                placeholder="Buscar por N° de cliente, nombre, CUIT o teléfono..."
+                                placeholder="Buscar por N° de cliente, nombre, dirección o teléfono..."
                                 className={INPUT}
                                 data-testid="customer-search"
                             />
@@ -321,6 +321,8 @@ export default function OrderForm({
                                                 <span className="text-gray-500">
                                                     {' '}
                                                     · {PRICE_LIST_LABELS[c.priceList]}
+                                                    {c.contactName ? ` · ${c.contactName}` : ''}
+                                                    {c.address ? ` · ${c.address}` : ''}
                                                     {c.barrio ? ` · ${c.barrio.name}` : ''}
                                                 </span>
                                             </button>
@@ -356,9 +358,14 @@ export default function OrderForm({
                                 className={INPUT}
                                 data-testid="delivery-date"
                             />
-                            {deliveryDate && isSunday(deliveryDate) && (
-                                <p className="text-xs text-red-500 mt-1">Los domingos no se reparte.</p>
-                            )}
+                            {deliveryDate &&
+                                (isSunday(deliveryDate) ? (
+                                    <p className="text-xs text-red-500 mt-1">Los domingos no se reparte.</p>
+                                ) : (
+                                    <p className="text-xs text-gray-600 mt-1 font-medium" data-testid="delivery-weekday">
+                                        {fmtDeliveryDate(deliveryDate)}
+                                    </p>
+                                ))}
                         </div>
                     </>
                 ) : (

@@ -249,6 +249,11 @@ export default function PedidosPage() {
                         data-testid="filter-date"
                     />
                 </label>
+                {deliveryDate && (
+                    <span className="text-sm font-semibold text-gray-700 pb-2" data-testid="filter-weekday">
+                        {fmtDeliveryDate(deliveryDate)}
+                    </span>
+                )}
                 {meta && deliveryDate !== meta.defaultDeliveryDate && (
                     <button
                         onClick={() => {
