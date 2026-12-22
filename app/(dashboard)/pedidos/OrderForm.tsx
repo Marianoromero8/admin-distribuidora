@@ -19,6 +19,7 @@ const INPUT =
 
 interface Line {
     productId: string;
+    productCode: string | null;
     productName: string;
     unitPrice: number;
     quantity: string;
@@ -102,6 +103,7 @@ export default function OrderForm({
             const product = products.find((p) => p.id === i.productId);
             return {
                 productId: i.productId,
+                productCode: i.productCode ?? product?.code ?? null,
                 productName: i.productName,
                 unitPrice: Number(i.unitPrice),
                 quantity: String(i.quantity),
@@ -167,8 +169,13 @@ export default function OrderForm({
     const productOptions = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
         if (!q) return [];
+        // Por nombre o por código ("42" encuentra el 0042).
+        const isCode = /^\d{1,4}$/.test(q);
+        const matches = (p: ApiProduct) =>
+            p.productName.toLowerCase().includes(q) ||
+            (isCode && !!p.code && (p.code.startsWith(q) || p.code === q.padStart(4, '0')));
         return products
-            .filter((p) => p.available !== false && p.productName.toLowerCase().includes(q))
+            .filter((p) => p.available !== false && matches(p))
             .slice(0, 30)
             .map((p) => {
                 const max = (p.stock ?? 0) + (reserved.get(p.id) ?? 0);
@@ -189,6 +196,7 @@ export default function OrderForm({
             ...prev,
             {
                 productId: p.id,
+                productCode: p.code ?? null,
                 productName: p.productName,
                 unitPrice: price,
                 quantity: '1',
@@ -410,7 +418,7 @@ export default function OrderForm({
                     <input
                         value={productSearch}
                         onChange={(e) => setProductSearch(e.target.value)}
-                        placeholder={customer ? 'Buscar producto por nombre...' : 'Primero elegí el cliente'}
+                        placeholder={customer ? 'Buscar producto por nombre o código...' : 'Primero elegí el cliente'}
                         disabled={!customer}
                         className={`${INPUT} disabled:bg-gray-100`}
                         data-testid="product-search"
@@ -428,7 +436,10 @@ export default function OrderForm({
                                         className="flex w-full items-center justify-between gap-3 text-left px-3 py-2 text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50 disabled:hover:bg-transparent disabled:text-gray-400 disabled:cursor-not-allowed"
                                         data-product={product.productName}
                                     >
-                                        <span>{product.productName}</span>
+                                        <span>
+                                            {product.code && <span className="font-mono text-xs text-gray-500 mr-1.5">{product.code}</span>}
+                                            {product.productName}
+                                        </span>
                                         <span className="whitespace-nowrap text-xs">
                                             {reason ?? `${fmtMoney(price)}${product.isWeighable ? '/kg' : ''} · stock ${max}`}
                                         </span>
@@ -456,6 +467,7 @@ export default function OrderForm({
                         {parsed.map(({ line, qtyError, discountError, cents, pending }) => (
                             <tr key={line.productId} className="border-b border-gray-100 align-top">
                                 <td className="px-3 py-2 font-medium">
+                                    {line.productCode && <span className="font-mono text-xs text-gray-500 mr-1.5">{line.productCode}</span>}
                                     {line.productName}
                                     {line.isWeighable && (
                                         <p className={`text-xs font-normal ${pending ? 'text-amber-700' : 'text-green-700'}`}>
