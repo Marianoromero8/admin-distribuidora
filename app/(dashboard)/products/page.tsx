@@ -50,6 +50,7 @@ const fmtDateTime = (iso: string) =>
     });
 
 const emptyForm = {
+    code: '',
     productName: '',
     brandId: '',
     categoryId: '',
@@ -135,6 +136,7 @@ export default function AdminProductsPage() {
     const openEdit = (p: ApiProduct) => {
         setEditingId(p.id);
         setForm({
+            code: p.code ?? '',
             productName: p.productName,
             brandId: p.brandId,
             categoryId: p.categoryId,
@@ -171,7 +173,15 @@ export default function AdminProductsPage() {
 
         // Costo vacío = sin costo (en una edición, null lo borra).
         const costPrice = form.costPrice.trim() === '' ? null : parseFloat(form.costPrice);
+        const code = form.code.trim();
+        if (code !== '' && !/^\d{4}$/.test(code)) {
+            setError('El código es de 4 dígitos (ej: 0042).');
+            setSaving(false);
+            return;
+        }
         const payload = {
+            // Vacío al crear = el siguiente libre; al editar, vacío = no se cambia.
+            ...(code !== '' ? { code } : {}),
             productName: form.productName,
             brandId: form.brandId,
             categoryId: form.categoryId,
@@ -343,7 +353,20 @@ export default function AdminProductsPage() {
                 <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
                     <h2 className="font-semibold text-gray-700 mb-4">{editingId ? 'Editar producto' : 'Nuevo producto'}</h2>
                     <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="col-span-2">
+                        <div>
+                            <label className="block text-sm text-gray-600 mb-1">
+                                Código <span className="text-gray-400">({editingId ? '4 dígitos' : 'vacío = el siguiente libre'})</span>
+                            </label>
+                            <input
+                                value={form.code}
+                                onChange={(e) => field('code', e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                inputMode="numeric"
+                                placeholder={editingId ? '' : 'Automático'}
+                                data-testid="product-code"
+                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#4166e0]"
+                            />
+                        </div>
+                        <div>
                             <label className="block text-sm text-gray-600 mb-1">Nombre</label>
                             <input value={form.productName} onChange={(e) => field('productName', e.target.value)} required className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-[#4166e0]" />
                         </div>
@@ -457,6 +480,7 @@ export default function AdminProductsPage() {
                     <table className="w-full text-sm">
                         <thead className="bg-gray-50 border-b border-gray-200">
                             <tr>
+                                <th className="text-left px-4 py-3 text-gray-600 font-medium">Código</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Nombre</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Marca</th>
                                 <th className="text-left px-4 py-3 text-gray-600 font-medium">Categoría</th>
@@ -472,6 +496,7 @@ export default function AdminProductsPage() {
                         <tbody>
                             {products.map((p) => (
                                 <tr key={p.id} className="border-b border-gray-100 hover:bg-gray-50">
+                                    <td className="px-4 py-3 font-mono text-gray-500">{p.code ?? '—'}</td>
                                     <td className="px-4 py-3 font-medium">
                                         {p.productName}
                                         {p.isWeighable && (

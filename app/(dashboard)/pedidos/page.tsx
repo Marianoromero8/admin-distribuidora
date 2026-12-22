@@ -498,6 +498,7 @@ function OrderDetail({ order }: { order: SalesOrder }) {
             <table className="w-full text-sm bg-white border border-gray-200 rounded">
                 <thead className="bg-gray-50 border-b border-gray-200">
                     <tr>
+                        <th className="text-left px-3 py-2 text-gray-600 font-medium">Código</th>
                         <th className="text-left px-3 py-2 text-gray-600 font-medium">Producto</th>
                         <th className="text-right px-3 py-2 text-gray-600 font-medium">Cant.</th>
                         <th className="text-right px-3 py-2 text-gray-600 font-medium">Peso</th>
@@ -509,6 +510,7 @@ function OrderDetail({ order }: { order: SalesOrder }) {
                 <tbody>
                     {(order.items ?? []).map((i) => (
                         <tr key={i.id} className="border-b border-gray-100 last:border-0">
+                            <td className="px-3 py-2 font-mono text-gray-500">{i.productCode ?? '—'}</td>
                             <td className="px-3 py-2">{i.productName}</td>
                             <td className="px-3 py-2 text-right">{i.quantity}</td>
                             <td className="px-3 py-2 text-right whitespace-nowrap">

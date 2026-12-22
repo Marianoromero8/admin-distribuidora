@@ -162,6 +162,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium whitespace-nowrap">N° cliente</th>
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Cliente</th>
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Pedido</th>
+                                    <th className="text-left px-3 py-2 text-gray-600 font-medium">Código</th>
                                     <th className="text-left px-3 py-2 text-gray-600 font-medium">Producto</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium">Piezas</th>
                                     <th className="text-right px-3 py-2 text-gray-600 font-medium whitespace-nowrap">Precio /kg</th>
@@ -183,6 +184,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                                 {l.customer.contactName && <span className="block text-xs text-gray-500">{l.customer.contactName}</span>}
                                             </td>
                                             <td className="px-3 py-2 text-gray-500">#{l.orderNumber}</td>
+                                            <td className="px-3 py-2 font-mono text-gray-500">{l.productCode ?? '—'}</td>
                                             <td className="px-3 py-2 font-medium">{l.productName}</td>
                                             <td className="px-3 py-2 text-right">{l.quantity}</td>
                                             <td className="px-3 py-2 text-right text-gray-500 whitespace-nowrap">
@@ -231,7 +233,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                         <table className="w-full text-sm border-collapse">
                             <thead>
                                 <tr>
-                                    {['N° cliente', 'Nombre y apellido', 'Fiambre', 'Piezas', 'Peso total (kg)'].map((h) => (
+                                    {['N° cliente', 'Nombre y apellido', 'Código', 'Fiambre', 'Piezas', 'Peso total (kg)'].map((h) => (
                                         <th key={h} className="border border-black px-2 py-1 text-left">
                                             {h}
                                         </th>
@@ -246,6 +248,7 @@ export default function WeighPanel({ deliveryDate, sellerId, sellerName, onSaved
                                             {l.customer.contactName || l.customer.businessName}
                                             {l.customer.contactName && <span className="block text-xs">{l.customer.businessName}</span>}
                                         </td>
+                                        <td className="border border-black px-2 py-2 font-mono">{l.productCode ?? ''}</td>
                                         <td className="border border-black px-2 py-2">{l.productName}</td>
                                         <td className="border border-black px-2 py-2 text-right">{l.quantity}</td>
                                         <td className="border border-black px-2 py-2 w-40" />

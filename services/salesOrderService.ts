@@ -21,6 +21,8 @@ export interface SalesOrderItem {
     unitPrice: string | number;
     discountPercent: string | number;
     lineTotal: string | number;
+    /** Código del producto al cargar el renglón. */
+    productCode: string | null;
     // Pesable: precio por kg; el importe (lineTotal) es 0 hasta que se carga el peso real.
     isWeighable: boolean;
     weightKg: string | number | null;
@@ -163,6 +165,7 @@ export interface WeighableLine {
     customer: { id: string; customerNumber: number; businessName: string; contactName: string | null; address: string | null };
     seller: PersonRef;
     productId: string;
+    productCode: string | null;
     productName: string;
     quantity: number;
     unitPrice: string | number;
